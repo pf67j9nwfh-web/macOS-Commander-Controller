@@ -443,6 +443,21 @@ static void Mouse(CGEventType type, CGPoint p, CGMouseButton button, int clicks)
     Post(e);
 }
 
+static BOOL HasScreenCaptureAccess(void)
+{
+#if defined(__MAC_10_15) && __MAC_OS_X_VERSION_MAX_ALLOWED >= 101500
+    if (@available(macOS 10.15, *)) return CGPreflightScreenCaptureAccess();
+#endif
+    return YES;   // Screen Recording TCC was introduced in macOS 10.15 Catalina
+}
+
+static void RequestScreenCaptureAccess(void)
+{
+#if defined(__MAC_10_15) && __MAC_OS_X_VERSION_MAX_ALLOWED >= 101500
+    if (@available(macOS 10.15, *)) CGRequestScreenCaptureAccess();
+#endif
+}
+
 static id tScreenInfo(NSDictionary *a)
 {
     CGRect b = CGDisplayBounds(CGMainDisplayID());
@@ -451,7 +466,7 @@ static id tScreenInfo(NSDictionary *a)
     CFRelease(e);
     return [NSString stringWithFormat:@"screen: %d x %d points (main display), %d pixels wide\nmouse: %d, %d points\naccessibility: %s\nscreen recording: %s\ncoordinates for screen_* tools are pixels of the last take_screenshot picture (%.3f points per pixel)\nprogram: %@",
         (int)b.size.width, (int)b.size.height, (int)CGDisplayPixelsWide(CGMainDisplayID()), (int)at.x, (int)at.y,
-        AXIsProcessTrusted() ? "granted" : "NOT granted", CGPreflightScreenCaptureAccess() ? "granted" : "NOT granted", screenScale, exePath];
+        AXIsProcessTrusted() ? "granted" : "NOT granted", HasScreenCaptureAccess() ? "granted" : "NOT granted", screenScale, exePath];
 }
 
 static id tScreenMove(NSDictionary *a)
@@ -716,9 +731,9 @@ static void Check(BOOL request)
 {
     if (request) {
         AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)@{(__bridge id)kAXTrustedCheckOptionPrompt: @YES});
-        CGRequestScreenCaptureAccess();
+        RequestScreenCaptureAccess();
     }
-    printf("program: %s\naccessibility: %s\nscreen recording: %s\n", exePath.UTF8String, AXIsProcessTrusted() ? "granted" : "NOT granted", CGPreflightScreenCaptureAccess() ? "granted" : "NOT granted");
+    printf("program: %s\naccessibility: %s\nscreen recording: %s\n", exePath.UTF8String, AXIsProcessTrusted() ? "granted" : "NOT granted", HasScreenCaptureAccess() ? "granted" : "NOT granted");
 }
 
 int main(int argc, char **argv)
